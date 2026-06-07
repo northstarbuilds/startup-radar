@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Startup Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#FBF3EA;
+    --ink:#241F38;
+    --ink-soft:#6B6480;
+    --card:#FFFFFF;
+    --line:#EAE0D5;
+    --violet:#7C5CFC;
+    --violet-soft:#EFEAFF;
+    --coral:#FF5C7A;
+    --coral-soft:#FFE7EC;
+    --amber:#FF9F1C;
+    --amber-soft:#FFF0DA;
+    --teal:#0FC2A5;
+    --teal-soft:#DFF7F1;
+    --blue:#3B9EFF;
+    --blue-soft:#E2F0FF;
+    --slate:#9A93AB;
+    --shadow:0 18px 40px -22px rgba(60,40,80,.45);
+    --shadow-sm:0 6px 18px -12px rgba(60,40,80,.4);
+    font-family:'Hanken Grotesk',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* atmospheric color blobs */
+  .blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;z-index:0;pointer-events:none}
+  .blob.a{width:420px;height:420px;background:#FFD9C2;top:-120px;right:-80px}
+  .blob.b{width:380px;height:380px;background:#E3D5FF;bottom:-140px;left:-100px}
+  .blob.c{width:300px;height:300px;background:#CFF6EC;top:40%;right:30%}
+  .wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:26px 28px 40px}
+
+  h1,h2,h3,.display{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.01em}
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--violet),var(--coral));display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+  .logo svg{width:20px;height:20px}
+  .brand h1{font-size:24px;font-weight:800;line-height:1}
+  .brand .sub{font-size:12.5px;color:var(--ink-soft);margin-top:3px;display:flex;align-items:center;gap:7px}
+  .dot-live{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)}
+  .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:13px;padding:4px;gap:2px;box-shadow:var(--shadow-sm)}
+  .seg button{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-soft);background:none;border:none;padding:8px 14px;border-radius:9px;cursor:pointer;transition:.18s}
+  .seg button.active{background:var(--ink);color:#fff}
+  .sortsel{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 14px;cursor:pointer;box-shadow:var(--shadow-sm)}
+
+  /* KPI strip */
+  .kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+  .kpi .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;margin-bottom:12px}
+  .kpi .ic svg{width:19px;height:19px}
+  .kpi .val{font-family:'Bricolage Grotesque';font-size:30px;font-weight:800;line-height:1}
+  .kpi .lab{font-size:12.5px;color:var(--ink-soft);margin-top:5px;font-weight:500}
+  .kpi.hero{background:linear-gradient(135deg,#2B2150,#5B2E66 55%,#B23A6B);color:#fff;border:none}
+  .kpi.hero .lab{color:#F2D9E6}
+  .kpi.hero .tag{position:absolute;top:14px;right:14px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.18);padding:4px 9px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase}
+  .kpi.hero .ic{background:rgba(255,255,255,.16)}
+
+  /* main grid */
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px}
+  .panel-h h2{font-size:16px;font-weight:700}
+  .panel-h .meta{font-size:12px;color:var(--ink-soft);font-weight:600}
+
+  /* list */
+  .list{padding:4px 12px 14px;max-height:560px;overflow-y:auto}
+  .list::-webkit-scrollbar{width:7px}.list::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+  .row{display:flex;gap:12px;padding:13px;border-radius:15px;cursor:pointer;border:1.5px solid transparent;transition:.16s;position:relative}
+  .row:hover{background:#FBF7F1}
+  .row.sel{background:#FBF7F1;border-color:var(--violet)}
+  .row .av{width:42px;height:42px;border-radius:12px;flex-shrink:0;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:700;color:#fff;font-size:16px}
+  .row .body{flex:1;min-width:0}
+  .row .top{display:flex;align-items:center;gap:7px}
+  .row .nm{font-weight:700;font-size:14.5px;letter-spacing:-.01em}
+  .row .one{font-size:12px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px 0 8px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:7px;letter-spacing:.01em}
+  .chip.src{background:#F1ECF9;color:#6A4FD8}
+  .chip.stg{background:#F0EEF2;color:var(--ink-soft)}
+  .chip.verc{background:var(--teal-soft);color:#0a8d77;display:flex;align-items:center;gap:4px}
+  .chip.verc::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+  .chip.nip{background:var(--amber-soft);color:#b9700a}
+  .bars{display:flex;gap:14px;margin-top:9px}
+  .barwrap{flex:1}
+  .barwrap .bl{display:flex;justify-content:space-between;font-size:10px;font-weight:600;color:var(--ink-soft);margin-bottom:3px}
+  .track{height:5px;background:#F0EBF4;border-radius:6px;overflow:hidden}
+  .fill{height:100%;border-radius:6px}
+  .row .rank{position:absolute;top:11px;right:12px;font-family:'Bricolage Grotesque';font-size:12px;font-weight:700;color:var(--slate)}
+
+  /* right column */
+  .rcol{display:flex;flex-direction:column;gap:16px}
+
+  /* scatter */
+  .plot-wrap{padding:8px 20px 20px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;padding:0 18px 6px;font-size:11.5px;color:var(--ink-soft);font-weight:600}
+  .legend i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+  .plot{position:relative;width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#FCFAFF,#FBF6F0);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .qline{position:absolute;background:repeating-linear-gradient(to right,var(--line) 0 6px,transparent 6px 12px)}
+  .qline.v{left:50%;top:0;bottom:0;width:1.5px;background:repeating-linear-gradient(to bottom,var(--line) 0 6px,transparent 6px 12px)}
+  .qline.h{top:50%;left:0;right:0;height:1.5px}
+  .qlab{position:absolute;font-size:10.5px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.05em}
+  .qlab.tr{top:12px;right:14px;color:#0a8d77}
+  .qlab.br{bottom:12px;right:14px}
+  .qlab.tl{top:12px;left:14px}
+  .qlab.bl{bottom:12px;left:14px}
+  .axlab{position:absolute;font-size:11px;font-weight:700;color:var(--ink-soft)}
+  .axlab.x{bottom:6px;left:50%;transform:translateX(-50%)}
+  .axlab.y{top:50%;left:6px;transform:translateY(-50%) rotate(-180deg);writing-mode:vertical-rl}
+  .pt{position:absolute;border-radius:50%;transform:translate(-50%,50%);cursor:pointer;border:2.5px solid #fff;box-shadow:0 4px 10px -2px rgba(0,0,0,.25);transition:.18s;display:grid;place-items:center}
+  .pt:hover{transform:translate(-50%,50%) scale(1.18)}
+  .pt.sel{box-shadow:0 0 0 4px rgba(124,92,252,.35),0 4px 12px -2px rgba(0,0,0,.3);z-index:5}
+  .pt .ptlab{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;white-space:nowrap;background:var(--ink);color:#fff;padding:3px 7px;border-radius:6px;opacity:0;transition:.15s;pointer-events:none}
+  .pt:hover .ptlab,.pt.sel .ptlab{opacity:1}
+
+  /* detail */
+  .detail{padding:18px 20px 20px}
+  .dhead{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+  .dhead .av{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:700;color:#fff;font-size:20px;flex-shrink:0}
+  .dhead h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .dhead .one{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .dchips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+  .sect-t{font-size:11px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.06em;margin-bottom:11px}
+  .sig{margin-bottom:11px}
+  .sig .sl{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:4px}
+  .sig .sl b{color:var(--ink)}
+  .fp{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+  .fpchip{font-size:11px;font-weight:600;padding:5px 10px;border-radius:9px;display:flex;align-items:center;gap:5px}
+  .fpchip.yes{background:var(--teal-soft);color:#0a8d77}
+  .fpchip.no{background:#F3F0F4;color:var(--slate)}
+  /* stepper */
+  .stepper{display:flex;align-items:center;margin:6px 0 16px}
+  .step{flex:1;text-align:center;position:relative}
+  .step .dot{width:15px;height:15px;border-radius:50%;background:#E7E1EE;margin:0 auto 6px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);position:relative;z-index:2}
+  .step.done .dot{background:var(--violet)}
+  .step.cur .dot{background:var(--coral);box-shadow:0 0 0 4px var(--coral-soft)}
+  .step .lab{font-size:9.5px;font-weight:700;color:var(--ink-soft);line-height:1.15}
+  .step.cur .lab{color:var(--coral)}
+  .step::before{content:"";position:absolute;top:7px;left:-50%;width:100%;height:2px;background:#E7E1EE;z-index:1}
+  .step:first-child::before{display:none}
+  .step.done::before,.step.cur::before{background:var(--violet)}
+  .action{background:linear-gradient(135deg,var(--violet-soft),#fff);border:1.5px solid #E3DAFB;border-radius:15px;padding:15px 16px;margin-top:4px}
+  .action .at{font-size:10.5px;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .action .av-t{font-family:'Bricolage Grotesque';font-size:15.5px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
+  .action .rat{font-size:12.5px;color:var(--ink-soft);margin-top:6px;line-height:1.45}
+
+  footer{margin-top:18px;font-size:11.5px;color:var(--slate);text-align:center;line-height:1.5;max-width:760px;margin-left:auto;margin-right:auto}
+
+  /* load anim */
+  .fade{opacity:0;transform:translateY(10px);animation:rise .55s cubic-bezier(.2,.7,.3,1) forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+
+  @media(max-width:900px){
+    .grid{grid-template-columns:1fr}
+    .kpis{grid-template-columns:1fr 1fr}
+    .dgrid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
+<div class="wrap">
+  <header class="fade">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 L21 19 L3 19 Z" fill="#fff"/></svg></div>
+      <div>
+        <h1>Startup Radar</h1>
+        <div class="sub"><span class="dot-live"></span> Illustrative data · signals mocked for demo</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="seg">
+        <button data-f="all" class="active">All</button>
+        <button data-f="eco">In ecosystem</button>
+        <button data-f="not">Not on Vercel</button>
+      </div>
+      <select class="sortsel" id="sort">
+        <option value="composite">Sort: Composite</option>
+        <option value="breakout">Sort: Breakout</option>
+        <option value="fit">Sort: Vercel fit</option>
+        <option value="funding">Sort: Funding</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="kpis fade" style="animation-delay:.05s">
+    <div class="kpi hero">
+      <span class="tag">Headline</span>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg></div>
+      <div class="val" id="k-nip">5</div>
+      <div class="lab">Already on Vercel, not in the program</div>
+    </div>
+    <div class="kpi">
+      <div class="ic" style="background:var(--blue-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="#3B9EFF" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M16 8h5v5"/></svg></div>
+      <div class="val" id="k-total">8</div>
+      <div class="lab">Startups on the radar</div>
+    </div>
+    <div class="kpi">
+      <div class="ic" style="background:var(--coral-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="#FF5C7A" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <div class="val" id="k-pursue">4</div>
+      <div class="lab">In "Pursue now" quadrant</div>
+    </div>
+    <div class="kpi">
+      <div class="ic" style="background:var(--teal-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="#0FC2A5" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <div class="val" id="k-fit">70</div>
+      <div class="lab">Avg. Vercel fit score</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel fade" style="animation-delay:.1s">
+      <div class="panel-h"><h2>Ranked</h2><span class="meta" id="count">8 startups</span></div>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div class="rcol">
+      <div class="panel fade" style="animation-delay:.15s">
+        <div class="panel-h"><h2>Breakout × Vercel fit</h2><span class="meta">size = funding raised</span></div>
+        <div class="legend">
+          <span><i style="background:var(--slate)"></i>Prospect</span>
+          <span><i style="background:var(--violet)"></i>On credits</span>
+          <span><i style="background:var(--blue)"></i>Activated</span>
+          <span><i style="background:var(--amber)"></i>Scaling</span>
+        </div>
+        <div class="plot-wrap">
+          <div class="plot" id="plot">
+            <div class="qline v"></div><div class="qline h"></div>
+            <div class="qlab tr">Pursue now</div>
+            <div class="qlab br">Warm up</div>
+            <div class="qlab tl">Migration play</div>
+            <div class="qlab bl">Watch</div>
+            <div class="axlab x">Vercel fit →</div>
+            <div class="axlab y">Breakout →</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel fade" style="animation-delay:.2s">
+        <div class="detail" id="detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="fade" style="animation-delay:.25s">
+    Signals are illustrative. In production this pulls from: site tech detection (Vercel / Next.js response headers), public funding data, GitHub org activity, and job-board scraping for frontend roles (React, Next, Vite, Astro, Remix).
+  </footer>
+</div>
+
+<script>
+const STAGE = {
+  Prospect:{c:'var(--slate)'}, 'On credits':{c:'var(--violet)'},
+  Activated:{c:'var(--blue)'}, Scaling:{c:'var(--amber)'}, 'Expansion-ready':{c:'var(--coral)'}
+};
+const STEPS = ['Prospect','On credits','Activated','Scaling','Expansion-ready'];
+const AVC = ['#7C5CFC','#FF5C7A','#0FC2A5','#3B9EFF','#FF9F1C','#9A6BFF','#FF7A45','#15B7C9'];
+
+const data = [
+  {id:1,name:'NorthStar AI',one:'Agents that file your taxes',src:'YC S24',stage:'Seed',fundM:6,fundMo:2,
+   onVercel:true,nextjs:true,fe:true,inProg:false,breakout:88,fit:92,journey:'On credits',
+   github:82,hiring:78,heat:90,
+   action:'Accelerator-style touch + dedicated DevRel.',rat:'Highest-leverage moment — on credits, high momentum, deeply in the stack.'},
+  {id:2,name:'Versa',one:'AI video editor in the browser',src:'YC S24',stage:'Seed',fundM:5,fundMo:1,
+   onVercel:true,nextjs:true,fe:true,inProg:false,breakout:84,fit:88,journey:'On credits',
+   github:70,hiring:80,heat:88,
+   action:'Priority outreach now — convert before it gets crowded.',rat:'Strong frontend story makes them a fast yes for a case study.'},
+  {id:3,name:'Quanta',one:'Vector search as a service',src:'Seed · Sequoia',stage:'Series A',fundM:20,fundMo:4,
+   onVercel:true,nextjs:true,fe:false,inProg:true,breakout:90,fit:78,journey:'Scaling',
+   github:95,hiring:85,heat:75,
+   action:'Trigger an expansion conversation.',rat:'Usage is climbing fast — they are outgrowing self-serve.'},
+  {id:4,name:'Lumen Health',one:'AI scribe for clinics',src:'YC W25',stage:'Seed',fundM:4,fundMo:3,
+   onVercel:true,nextjs:true,fe:true,inProg:false,breakout:71,fit:80,journey:'On credits',
+   github:60,hiring:65,heat:72,
+   action:'Convert credits before the Series A window closes.',rat:'Solid fit and steady momentum; act before they lock in vendors.'},
+  {id:5,name:'Cadence',one:'Realtime collab for design teams',src:'Seed · a16z',stage:'Seed',fundM:9,fundMo:1,
+   onVercel:true,nextjs:true,fe:true,inProg:false,breakout:52,fit:95,journey:'Activated',
+   github:55,hiring:60,heat:80,
+   action:'Light-touch activation nudge — templates + a starter.',rat:'Perfect fit, momentum still building. Watch for a usage inflection.'},
+  {id:6,name:'Pixsy',one:'No-code storefront builder',src:'Bootstrapped',stage:'Pre-seed',fundM:0.3,fundMo:8,
+   onVercel:true,nextjs:false,fe:true,inProg:false,breakout:45,fit:68,journey:'Activated',
+   github:48,hiring:40,heat:30,
+   action:'Self-serve drip; flag if usage inflects.',rat:'In the ecosystem but early — low cost to keep warm, low urgency.'},
+  {id:7,name:'Forge',one:'Backend infra for LLM apps',src:"Techstars '25",stage:'Pre-seed',fundM:1.5,fundMo:5,
+   onVercel:false,nextjs:false,fe:false,inProg:false,breakout:76,fit:34,journey:'Prospect',
+   github:80,hiring:55,heat:50,
+   action:'Worth a conversation — pitch a frontend migration play.',rat:'High momentum but backend-heavy; fit only grows if they add a UI layer.'},
+  {id:8,name:'Drift Robotics',one:'Warehouse automation',src:'Seed',stage:'Seed',fundM:7,fundMo:6,
+   onVercel:false,nextjs:false,fe:false,inProg:false,breakout:58,fit:22,journey:'Prospect',
+   github:40,hiring:35,heat:60,
+   action:'Monitor; revisit next batch.',rat:'Low fit today — hardware-first, minimal web surface.'}
+];
+data.forEach((d,i)=>{d.av=AVC[i%AVC.length];d.composite=Math.round(d.fit*.5+d.breakout*.5);d.flag=d.onVercel&&!d.inProg;});
+
+let filter='all', sort='composite', selId=1;
+const fitColor=v=>v>=80?'var(--teal)':v>=60?'var(--blue)':v>=40?'var(--amber)':'var(--coral)';
+const brColor=v=>v>=80?'var(--coral)':v>=60?'var(--violet)':v>=40?'var(--amber)':'var(--slate)';
+
+function visible(){
+  let v=data.filter(d=>filter==='all'?true:filter==='eco'?d.onVercel:!d.onVercel);
+  const key={composite:'composite',breakout:'breakout',fit:'fit',funding:'fundM'}[sort];
+  return v.sort((a,b)=>b[key]-a[key]);
+}
+
+function renderList(){
+  const v=visible();
+  document.getElementById('count').textContent=v.length+' startup'+(v.length!==1?'s':'');
+  document.getElementById('list').innerHTML=v.map((d,i)=>`
+    <div class="row ${d.id===selId?'sel':''}" data-id="${d.id}">
+      <div class="rank">#${i+1}</div>
+      <div class="av" style="background:${d.av}">${d.name[0]}</div>
+      <div class="body">
+        <div class="top"><span class="nm">${d.name}</span></div>
+        <div class="one">${d.one}</div>
+        <div class="chips">
+          <span class="chip src">${d.src}</span>
+          <span class="chip stg">${d.stage}</span>
+          ${d.onVercel?'<span class="chip verc">Vercel</span>':''}
+          ${d.flag?'<span class="chip nip">not in program</span>':''}
+        </div>
+        <div class="bars">
+          <div class="barwrap"><div class="bl"><span>Breakout</span><b>${d.breakout}</b></div>
+            <div class="track"><div class="fill" style="width:${d.breakout}%;background:${brColor(d.breakout)}"></div></div></div>
+          <div class="barwrap"><div class="bl"><span>Fit</span><b>${d.fit}</b></div>
+            <div class="track"><div class="fill" style="width:${d.fit}%;background:${fitColor(d.fit)}"></div></div></div>
+        </div>
+      </div>
+    </div>`).join('');
+  document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{selId=+r.dataset.id;renderAll();});
+}
+
+function renderPlot(){
+  const v=visible();
+  const plot=document.getElementById('plot');
+  plot.querySelectorAll('.pt').forEach(p=>p.remove());
+  v.forEach(d=>{
+    const size=Math.max(16,Math.min(40,14+d.fundM*1.2));
+    const x=6+d.fit*0.88, y=6+d.breakout*0.86; // % padding inset
+    const pt=document.createElement('div');
+    pt.className='pt'+(d.id===selId?' sel':'');
+    pt.style.cssText=`left:${x}%;bottom:${y}%;width:${size}px;height:${size}px;background:${STAGE[d.journey].c}`;
+    pt.innerHTML=`<span class="ptlab">${d.name} · ${d.composite}</span>`;
+    pt.onclick=()=>{selId=d.id;renderAll();};
+    plot.appendChild(pt);
+  });
+}
+
+function renderDetail(){
+  const d=data.find(x=>x.id===selId);
+  const stepIdx=STEPS.indexOf(d.journey);
+  const fp=(ok,t)=>`<span class="fpchip ${ok?'yes':'no'}">${ok?'✓':'–'} ${t}</span>`;
+  const sig=(lab,val)=>`<div class="sig"><div class="sl"><span>${lab}</span><b>${val}</b></div>
+    <div class="track"><div class="fill" style="width:${val}%;background:${val>=70?'var(--teal)':val>=45?'var(--amber)':'var(--coral)'}"></div></div></div>`;
+  document.getElementById('detail').innerHTML=`
+    <div class="dhead">
+      <div class="av" style="background:${d.av}">${d.name[0]}</div>
+      <div>
+        <h3>${d.name}</h3>
+        <div class="one">${d.one}</div>
+        <div class="dchips">
+          <span class="chip src">${d.src}</span>
+          <span class="chip stg">${d.stage}</span>
+          <span class="chip stg">$${d.fundM<1?(d.fundM*1000)+'K':d.fundM+'M'} · ${d.fundMo}mo ago</span>
+          ${d.onVercel?'<span class="chip verc">on Vercel</span>':''}
+          ${d.flag?'<span class="chip nip">not in program</span>':''}
+        </div>
+      </div>
+    </div>
+    <div class="dgrid">
+      <div>
+        <div class="sect-t">Ecosystem fingerprint</div>
+        <div class="fp">${fp(d.onVercel,'On Vercel')}${fp(d.nextjs,'Next.js')}${fp(d.fe,'Frontend-heavy')}</div>
+        <div class="sect-t" style="margin-top:18px">Momentum signals</div>
+        ${sig('Funding heat',d.heat)}${sig('GitHub activity',d.github)}${sig('Frontend hiring',d.hiring)}
+      </div>
+      <div>
+        <div class="sect-t">Credits → customer journey</div>
+        <div class="stepper">
+          ${STEPS.map((s,i)=>`<div class="step ${i<stepIdx?'done':i===stepIdx?'cur':''}"><div class="dot"></div><div class="lab">${s.replace(' ','<br>')}</div></div>`).join('')}
+        </div>
+        <div class="action">
+          <div class="at"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--violet)" stroke-width="2.4"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Recommended action</div>
+          <div class="av-t">${d.action}</div>
+          <div class="rat">${d.rat}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderKPIs(){
+  document.getElementById('k-total').textContent=data.length;
+  document.getElementById('k-nip').textContent=data.filter(d=>d.flag).length;
+  document.getElementById('k-pursue').textContent=data.filter(d=>d.fit>=60&&d.breakout>=60).length;
+  document.getElementById('k-fit').textContent=Math.round(data.reduce((s,d)=>s+d.fit,0)/data.length);
+}
+function renderAll(){renderList();renderPlot();renderDetail();}
+
+document.getElementById('seg').onclick=e=>{
+  if(e.target.dataset.f){document.querySelectorAll('#seg button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');filter=e.target.dataset.f;renderAll();}
+};
+document.getElementById('sort').onchange=e=>{sort=e.target.value;renderAll();};
+
+renderKPIs();renderAll();
+</script>
+</body>
+</html>
